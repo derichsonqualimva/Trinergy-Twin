@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trinergy Twin - Advanced Operations Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap');
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: linear-gradient(135deg, #1b4d32 0%, #30804b 100%); 
+            color: white; 
+            min-height: 100vh; 
+            margin: 0;
+            background-attachment: fixed;
+            overflow-x: hidden;
+        }
+        
+        .glass-panel { 
+            background: rgba(255, 255, 255, 0.08); 
+            backdrop-filter: blur(16px); 
+            -webkit-backdrop-filter: blur(16px); 
+            border: 1px solid rgba(255, 255, 255, 0.15); 
+            border-radius: 1.5rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
+        }
+        
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .glass-btn:hover, .glass-btn.active {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .tab-content { display: none; animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+        .tab-content.active { display: block; }
+        
+        @keyframes slideUp { 
+            from { opacity: 0; transform: translateY(20px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        /* Gauge styles */
+        .gauge-container { position: relative; width: 100%; max-width: 250px; margin: 0 auto; aspect-ratio: 2/1; overflow: hidden; }
+        .gauge-background { position: absolute; width: 100%; height: 200%; border-radius: 50%; border: 20px solid rgba(255,255,255,0.1); border-bottom-color: transparent; border-left-color: transparent; transform: rotate(135deg); }
+        .gauge-value { position: absolute; width: 100%; height: 200%; border-radius: 50%; border: 20px solid #a3e635; border-bottom-color: transparent; border-left-color: transparent; transform: rotate(135deg); transition: transform 1s ease-out; }
+        
+        .status-dot { height: 10px; width: 10px; background-color: #4ade80; border-radius: 50%; display: inline-block; box-shadow: 0 0 10px #4ade80; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(74, 222, 128, 0); } 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); } }
+
+        /* Fingerprint animation */
+        @keyframes scan {
+            0%, 100% { transform: translateY(-10px); opacity: 0; }
+            50% { transform: translateY(10px); opacity: 1; }
+        }
+        .fingerprint-scan { position: relative; display: inline-block; }
+        .fingerprint-scan::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: #a3e635;
+            box-shadow: 0 0 8px #a3e635;
+            animation: scan 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row h-screen overflow-hidden">
+
+    <!-- LOGIN SCREEN OVERLAY -->
+    <div id="login-screen" class="fixed inset-0 z-[100] flex flex-col transition-opacity duration-700 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1511497584788-876760111969?q=80&w=1080&auto=format&fit=crop');">
+        <!-- Overlay Gradient to match Trinergy Twin green theme -->
+        <div class="absolute inset-0 bg-gradient-to-b from-black/40 via-green-900/60 to-green-900/90"></div>
+        
+        <!-- Header Text -->
+        <div class="relative z-10 w-full max-w-md mx-auto pt-16 px-6 flex-1">
+            <div class="text-white mb-2 flex justify-between items-start">
+                <div class="text-xs font-semibold leading-tight">
+                    DigitalTwin Technology<br>Trinergy Company
+                </div>
+                <div class="glass-panel px-3 py-1 text-xs rounded-full border-white/20">
+                    <span class="font-bold text-white">Indonesia</span> | <span class="text-white/60">English</span>
+                </div>
+            </div>
+            
+            <div class="mt-16">
+                <h1 class="text-5xl md:text-6xl font-extrabold leading-tight text-white/90 drop-shadow-md">
+                    Guiding Future<br>To a <span class="italic font-light">Better</span> Place
+                </h1>
+                <div class="w-32 h-1 bg-white/40 mt-6 rounded-full shadow-lg"></div>
+            </div>
+        </div>
+
+        <!-- Login Form Panel -->
+        <div class="relative z-10 w-full max-w-md mx-auto bg-white/10 backdrop-blur-xl rounded-t-3xl border-t border-white/20 p-8 text-white sm:rounded-3xl sm:mb-8 sm:border sm:shadow-2xl">
+            <h2 class="text-2xl font-bold mb-1">Login</h2>
+            <p class="text-sm text-white/70 mb-8">Welcome Back! please login to your account</p>
+            
+            <form onsubmit="handleLogin(event)">
+                <!-- Username Input -->
+                <div class="mb-5 relative">
+                    <input type="text" placeholder="User name" value="Derik" class="w-full bg-transparent border border-white/30 rounded-full py-3.5 px-6 text-white placeholder-white/50 focus:outline-none focus:border-lime-400 focus:bg-white/5 transition-colors" required>
+                    <i class="fa-regular fa-user absolute right-6 top-4 text-white/50"></i>
+                </div>
+                
+                <!-- Password Input -->
+                <div class="mb-5 relative">
+                    <input type="password" placeholder="Password" value="password123" class="w-full bg-transparent border border-white/30 rounded-full py-3.5 px-6 text-white placeholder-white/50 focus:outline-none focus:border-lime-400 focus:bg-white/5 transition-colors" required>
+                    <i class="fa-regular fa-eye-slash absolute right-6 top-4 text-white/50 cursor-pointer hover:text-white transition-colors"></i>
+                </div>
+                
+                <div class="flex items-center mb-8 px-2">
+                    <input type="checkbox" id="remember" class="mr-3 accent-lime-400 w-4 h-4 cursor-pointer" checked>
+                    <label for="remember" class="text-sm text-white/80 cursor-pointer select-none">Remember me</label>
+                </div>
+                
+                <button type="submit" class="w-full bg-gradient-to-r from-lime-400 to-green-500 text-green-950 font-extrabold py-3.5 rounded-full shadow-[0_0_15px_rgba(163,230,53,0.4)] hover:shadow-[0_0_25px_rgba(163,230,53,0.6)] transform hover:-translate-y-0.5 transition-all mb-5">
+                    Login
+                </button>
+            </form>
+            
+            <div class="text-center text-sm text-white/70 mb-8">
+                Don't have an account? <a href="#" class="text-lime-400 font-semibold hover:underline">Signup</a>
+            </div>
+            
+            <div class="flex flex-col items-center justify-center text-white/70 cursor-pointer group" onclick="handleLogin(new Event('submit'))">
+                <div class="fingerprint-scan mb-3">
+                    <i class="fa-solid fa-fingerprint text-5xl text-white/80 group-hover:text-lime-400 transition-colors"></i>
+                </div>
+                <span class="text-xs font-semibold tracking-wide">Fast login using biometric</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar (Desktop) / Bottom Nav (Mobile) -->
+    <nav class="md:w-24 lg:w-64 glass-panel md:h-screen md:rounded-none md:border-y-0 md:border-l-0 flex md:flex-col justify-between p-4 z-50 fixed bottom-0 w-full md:relative md:bottom-auto opacity-0 transition-opacity duration-1000" id="main-nav">
+        <div class="hidden md:block mb-8 mt-4 text-center lg:text-left lg:px-4">
+            <div class="font-bold text-xl tracking-wider flex items-center justify-center lg:justify-start gap-2">
+                <i class="fa-solid fa-leaf text-lime-400"></i>
+                <span class="hidden lg:inline">TRINERGY</span>
+            </div>
+            <p class="text-xs text-white/50 hidden lg:block mt-1">Digital Twin System</p>
+        </div>
+        
+        <div class="flex md:flex-col justify-around md:justify-start w-full gap-2">
+            <button onclick="switchTab('overview')" id="btn-overview" class="glass-btn active flex-1 md:flex-none p-3 rounded-xl flex flex-col lg:flex-row items-center gap-2 lg:px-4">
+                <i class="fa-solid fa-border-all text-lg"></i>
+                <span class="text-[10px] md:text-xs lg:text-sm mt-1 lg:mt-0">Overview</span>
+            </button>
+            <button onclick="switchTab('heat')" id="btn-heat" class="glass-btn flex-1 md:flex-none p-3 rounded-xl flex flex-col lg:flex-row items-center gap-2 lg:px-4">
+                <i class="fa-solid fa-fire text-lg text-orange-400"></i>
+                <span class="text-[10px] md:text-xs lg:text-sm mt-1 lg:mt-0">Heat Rtg</span>
+            </button>
+            <button onclick="switchTab('dilution')" id="btn-dilution" class="glass-btn flex-1 md:flex-none p-3 rounded-xl flex flex-col lg:flex-row items-center gap-2 lg:px-4">
+                <i class="fa-solid fa-droplet text-lg text-blue-400"></i>
+                <span class="text-[10px] md:text-xs lg:text-sm mt-1 lg:mt-0">Dilution</span>
+            </button>
+            <button onclick="switchTab('purge')" id="btn-purge" class="glass-btn flex-1 md:flex-none p-3 rounded-xl flex flex-col lg:flex-row items-center gap-2 lg:px-4">
+                <i class="fa-solid fa-wind text-lg text-teal-400"></i>
+                <span class="text-[10px] md:text-xs lg:text-sm mt-1 lg:mt-0">Purge</span>
+            </button>
+        </div>
+        
+        <div class="hidden md:flex flex-col items-center lg:items-start lg:px-4 mt-auto mb-4">
+            <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center border border-white/30 mb-2">
+                <i class="fa-solid fa-user"></i>
+            </div>
+            <div class="hidden lg:block text-sm font-semibold">Derik</div>
+            <div class="hidden lg:block text-xs text-lime-300">Operator X1</div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 h-screen overflow-y-auto pb-24 md:pb-6 p-4 md:p-8 scroll-smooth hide-scrollbar relative opacity-0 transition-opacity duration-1000 delay-300" id="main-content">
+        
+        <!-- Global Header -->
+        <header class="flex justify-between items-end mb-8 glass-panel p-4 lg:p-6">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold mb-1">Selamat Datang Kembali, Derik!</h1>
+                <div class="flex items-center gap-2 text-sm text-white/80">
+                    <span class="status-dot"></span> Sistem Online — Operator Unit X1
+                </div>
+            </div>
+            <div class="text-right hidden sm:block">
+                <div class="text-lg font-semibold" id="clock">14:29:10</div>
+                <div class="text-xs text-white/70">Senin, 24 Februari 2026</div>
+            </div>
+        </header>
+
+        <!-- TAB 1: OVERVIEW -->
+        <div id="tab-overview" class="tab-content active">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <!-- KPI 1 -->
+                <div class="glass-panel p-5 relative overflow-hidden group">
+                    <div class="absolute -right-4 -top-4 w-24 h-24 bg-lime-400/10 rounded-full blur-xl group-hover:bg-lime-400/20 transition-all"></div>
+                    <h3 class="text-sm text-white/70 mb-2">POME Flow Inlet</h3>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-4xl font-bold tracking-tighter" id="val-pome">131</span>
+                        <span class="text-sm font-semibold text-lime-300">kg/h</span>
+                    </div>
+                    <div class="mt-4 h-16 w-full"><canvas id="chart-pome-mini"></canvas></div>
+                </div>
+                <!-- KPI 2 -->
+                <div class="glass-panel p-5 relative overflow-hidden group">
+                    <div class="absolute -right-4 -top-4 w-24 h-24 bg-orange-400/10 rounded-full blur-xl group-hover:bg-orange-400/20 transition-all"></div>
+                    <h3 class="text-sm text-white/70 mb-2">Biogas Product</h3>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-4xl font-bold tracking-tighter" id="val-biogas">400</span>
+                        <span class="text-sm font-semibold text-lime-300">kg/h</span>
+                    </div>
+                    <div class="mt-4 h-16 w-full"><canvas id="chart-biogas-mini"></canvas></div>
+                </div>
+                <!-- KPI 3 -->
+                <div class="glass-panel p-5 relative overflow-hidden group">
+                    <div class="absolute -right-4 -top-4 w-24 h-24 bg-teal-400/10 rounded-full blur-xl group-hover:bg-teal-400/20 transition-all"></div>
+                    <h3 class="text-sm text-white/70 mb-2">Konsentrasi H₂S Outlet</h3>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-4xl font-bold tracking-tighter" id="val-h2s">0.4</span>
+                        <span class="text-sm font-semibold text-lime-300">ppm</span>
+                    </div>
+                    <div class="mt-4 h-1 w-full bg-white/20 rounded-full overflow-hidden">
+                        <div class="h-full bg-lime-400 w-[40%] rounded-full shadow-[0_0_10px_#a3e635]"></div>
+                    </div>
+                </div>
+                <!-- KPI 4 -->
+                <div class="glass-panel p-5 relative overflow-hidden group">
+                    <div class="absolute -right-4 -top-4 w-24 h-24 bg-blue-400/10 rounded-full blur-xl group-hover:bg-blue-400/20 transition-all"></div>
+                    <h3 class="text-sm text-white/70 mb-2">Rasio CH₄:CO₂</h3>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-4xl font-bold tracking-tighter" id="val-ratio">0.78</span>
+                        <span class="text-sm font-semibold text-lime-300">CH₄/CO₂</span>
+                    </div>
+                    <div class="mt-4 h-1 w-full bg-white/20 rounded-full overflow-hidden">
+                        <div class="h-full bg-lime-400 w-[78%] rounded-full shadow-[0_0_10px_#a3e635]"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Architecture Visual -->
+            <div class="glass-panel p-6 flex flex-col items-center justify-center py-12 relative">
+                <div class="absolute top-4 left-4 bg-white/10 px-3 py-1 rounded-full text-xs font-semibold border border-white/20 backdrop-blur-sm">
+                    <i class="fa-solid fa-brain mr-1"></i> E.P.I.C AI Core Active
+                </div>
+                <div class="w-full max-w-md mx-auto mb-4 relative">
+                    <div class="gauge-container">
+                        <div class="gauge-background"></div>
+                        <div class="gauge-value" style="transform: rotate(275deg);"></div> <!-- Approx 78% -->
+                    </div>
+                    <div class="absolute bottom-0 left-0 w-full text-center">
+                        <div class="text-6xl font-extrabold tracking-tighter text-white drop-shadow-lg">78%</div>
+                        <div class="text-sm font-semibold text-lime-200 uppercase tracking-widest mt-1">Overall Precision</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: HEAT ROUTING -->
+        <div id="tab-heat" class="tab-content">
+            <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-xl font-bold">Dynamic Heat Routing</h2>
+                <span class="bg-lime-500/20 text-lime-300 border border-lime-500/30 px-3 py-1 rounded-full text-xs font-bold">STABIL / OPTIMAL</span>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <!-- Reactor Core Temp -->
+                <div class="glass-panel p-6 flex flex-col items-center justify-center relative lg:col-span-1">
+                    <div class="text-lime-300 mb-2"><i class="fa-solid fa-temperature-three-quarters text-3xl"></i></div>
+                    <div class="text-6xl font-extrabold tracking-tighter" id="val-temp">900°C</div>
+                    <div class="text-sm text-white/70 mt-2">Suhu Reaktor HTC</div>
+                </div>
+                
+                <!-- Sources -->
+                <div class="glass-panel p-6 lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-white/5 rounded-xl p-4 border border-white/10">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex items-center gap-2 text-yellow-400 font-bold">
+                                <i class="fa-solid fa-sun"></i> Panas Surya CSP
+                            </div>
+                            <span class="text-xs bg-yellow-400/20 text-yellow-300 px-2 py-1 rounded">Tinggi</span>
+                        </div>
+                        <div class="text-2xl font-bold mb-1">4.200 <span class="text-sm font-normal text-white/70">MJ/jam</span></div>
+                        <div class="w-full bg-white/10 rounded-full h-1.5 mt-4">
+                            <div class="bg-yellow-400 h-1.5 rounded-full" style="width: 82%"></div>
+                        </div>
+                        <div class="text-right text-xs text-white/50 mt-1">Bukaan Valve 82%</div>
+                    </div>
+                    
+                    <div class="bg-white/5 rounded-xl p-4 border border-white/10">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex items-center gap-2 text-orange-400 font-bold">
+                                <i class="fa-solid fa-fire"></i> Backup Hydrochar
+                            </div>
+                            <span class="text-xs bg-orange-400/20 text-orange-300 px-2 py-1 rounded">Standby</span>
+                        </div>
+                        <div class="text-2xl font-bold mb-1 text-white/50">668 <span class="text-sm font-normal text-white/50">MJ/jam</span></div>
+                        <div class="w-full bg-white/10 rounded-full h-1.5 mt-4">
+                            <div class="bg-orange-400 h-1.5 rounded-full transition-all duration-1000" id="valve-backup" style="width: 12%"></div>
+                        </div>
+                        <div class="text-right text-xs text-white/50 mt-1">Bukaan Valve 12%</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="glass-panel p-6">
+                <h3 class="font-bold mb-4 flex items-center gap-2"><i class="fa-solid fa-chart-line text-lime-400"></i> Tren Suhu Reaktor</h3>
+                <div class="h-64 w-full">
+                    <canvas id="chart-temp"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: DILUTION -->
+        <div id="tab-dilution" class="tab-content">
+            <h2 class="text-xl font-bold mb-4">POME Dilution Control</h2>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <div class="glass-panel p-6 lg:col-span-1 flex flex-col justify-center items-center">
+                    <div class="text-5xl font-extrabold text-white mb-2" id="val-ratio-dilution">8.7<span class="text-2xl">%</span></div>
+                    <div class="text-sm text-center text-white/70 mb-4">Rasio HTC Process Water / POME</div>
+                    <div class="bg-lime-500/20 border border-lime-500 text-lime-300 px-4 py-1.5 rounded-full font-bold text-sm">
+                        <i class="fa-solid fa-check-circle mr-1"></i> AMAN
+                    </div>
+                </div>
+                
+                <div class="glass-panel p-6 lg:col-span-2 grid grid-cols-2 gap-6 items-center">
+                    <div>
+                        <h4 class="text-xs text-white/70 uppercase tracking-wider mb-1">HTC Water Disuntikkan</h4>
+                        <div class="text-3xl font-bold text-blue-300">11.4 <span class="text-sm font-normal text-white/50">kg/h</span></div>
+                    </div>
+                    <div>
+                        <h4 class="text-xs text-white/70 uppercase tracking-wider mb-1">Konsentrasi COD</h4>
+                        <div class="text-3xl font-bold text-purple-300">2,850 <span class="text-sm font-normal text-white/50">mg/L</span></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="glass-panel p-6">
+                <h3 class="font-bold mb-4">Laju Aliran POME (kg/h)</h3>
+                <div class="h-56 w-full">
+                    <canvas id="chart-dilution"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: PURGE CONTROL -->
+        <div id="tab-purge" class="tab-content">
+            <h2 class="text-xl font-bold mb-4">Dynamic Purge Control</h2>
+            
+            <div class="glass-panel p-6 mb-6 flex items-center justify-between bg-gradient-to-r from-teal-900/40 to-transparent">
+                <div>
+                    <h3 class="text-teal-300 font-bold mb-1">Efisiensi Sorben (CaO)</h3>
+                    <div class="text-5xl font-extrabold">92%</div>
+                </div>
+                <div class="w-24 h-24 rounded-full border-8 border-teal-400 border-t-teal-100 flex items-center justify-center transform rotate-45">
+                    <div class="transform -rotate-45 text-teal-300"><i class="fa-solid fa-leaf text-2xl"></i></div>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div class="glass-panel p-6">
+                    <h3 class="font-bold mb-4 text-sm text-white/70 uppercase">Status Aktuator</h3>
+                    
+                    <div class="mb-6">
+                        <div class="flex justify-between mb-2">
+                            <span class="font-semibold flex items-center gap-2"><i class="fa-solid fa-valve text-teal-300"></i> Katup Purge</span>
+                            <span class="text-teal-300 font-bold">OPEN 35%</span>
+                        </div>
+                        <div class="w-full bg-white/10 rounded-full h-2">
+                            <div class="bg-teal-400 h-2 rounded-full" style="width: 35%"></div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <span class="font-semibold flex items-center gap-2"><i class="fa-solid fa-box text-lime-300"></i> Feeder Fresh CaO</span>
+                            <span class="text-lime-300 font-bold">AKTIF</span>
+                        </div>
+                        <div class="w-full bg-white/10 rounded-full h-2">
+                            <div class="bg-lime-400 h-2 rounded-full w-full relative overflow-hidden">
+                                <div class="absolute top-0 left-0 h-full w-1/2 bg-white/30 skew-x-12 animate-[slide_1s_infinite]"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="glass-panel p-6">
+                    <h3 class="font-bold mb-4">Monitoring H₂S Real-Time</h3>
+                    <div class="h-40 w-full">
+                        <canvas id="chart-h2s"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="glass-panel p-4 bg-white/5 border-l-4 border-l-lime-400 flex items-start gap-4">
+                <i class="fa-solid fa-lightbulb text-lime-400 text-xl mt-1"></i>
+                <p class="text-sm text-white/80 leading-relaxed">
+                    <strong>Digital Twin Engine:</strong> Sistem secara otomatis meningkatkan purge dan fresh CaO make-up ketika mendeteksi tren H₂S mendekati batas kritis (1.0 ppm) berdasarkan pergerakan aliran gas hilir.
+                </p>
+            </div>
+        </div>
+        
+    </main>
+
+    <script>
+        // --- LOGIN LOGIC ---
+        function handleLogin(e) {
+            if(e) e.preventDefault();
+            const loginScreen = document.getElementById('login-screen');
+            const mainNav = document.getElementById('main-nav');
+            const mainContent = document.getElementById('main-content');
+            
+            // Fade out login
+            loginScreen.style.opacity = '0';
+            
+            setTimeout(() => {
+                loginScreen.style.display = 'none';
+                
+                // Fade in main app
+                mainNav.classList.remove('opacity-0');
+                mainContent.classList.remove('opacity-0');
+                
+                // Trigger resize so charts render correctly upon unhiding
+                window.dispatchEvent(new Event('resize'));
+            }, 700);
+        }
+
+
+        // --- DASHBOARD LOGIC ---
+        
+        // Tab Switching Logic
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.glass-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById('tab-' + tabId).classList.add('active');
+            document.getElementById('btn-' + tabId).classList.add('active');
+            
+            // Resize charts to fix canvas rendering issue when display changes
+            window.dispatchEvent(new Event('resize'));
+        }
+
+        // Clock updating
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString('id-ID', { hour12: false });
+        }, 1000);
+
+        // Chart.js Default Configs for Glassmorphism
+        Chart.defaults.color = 'rgba(255, 255, 255, 0.7)';
+        Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+        Chart.defaults.scale.grid.color = 'rgba(255, 255, 255, 0.1)';
+        
+        const commonOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            elements: { 
+                line: { tension: 0.4, borderWidth: 3 },
+                point: { radius: 0, hitRadius: 10, hoverRadius: 6 }
+            },
+            scales: {
+                x: { grid: { display: false } },
+                y: { border: { display: false } }
+            }
+        };
+
+        const miniOptions = { ...commonOptions, scales: { x: { display: false }, y: { display: false } } };
+
+        // Initialize Charts
+        let ctxTemp = document.getElementById('chart-temp').getContext('2d');
+        let chartTemp = new Chart(ctxTemp, {
+            type: 'line',
+            data: {
+                labels: ['-60m', '-50m', '-40m', '-30m', '-20m', '-10m', 'Now'],
+                datasets: [{
+                    label: 'Suhu Reaktor',
+                    data: [898, 895, 902, 899, 901, 898, 900],
+                    borderColor: '#facc15',
+                    backgroundColor: 'rgba(250, 204, 21, 0.1)',
+                    fill: true
+                }]
+            },
+            options: { ...commonOptions, scales: { y: { min: 870, max: 930, grid: { color: 'rgba(255,255,255,0.1)' } } } }
+        });
+
+        let ctxDilution = document.getElementById('chart-dilution').getContext('2d');
+        let chartDilution = new Chart(ctxDilution, {
+            type: 'line',
+            data: {
+                labels: ['13:30', '13:50', '14:10', '14:30', '14:50', 'Sekarang'],
+                datasets: [{
+                    label: 'POME Flow',
+                    data: [120, 135, 125, 128, 133, 131],
+                    borderColor: '#60a5fa',
+                    backgroundColor: 'rgba(96, 165, 250, 0.1)',
+                    fill: true
+                }]
+            },
+            options: { ...commonOptions, scales: { y: { min: 0, max: 160 } } }
+        });
+
+        let ctxH2s = document.getElementById('chart-h2s').getContext('2d');
+        let chartH2s = new Chart(ctxH2s, {
+            type: 'line',
+            data: {
+                labels: ['13:20', '13:40', '14:00', '14:10', '14:20', 'Sekarang'],
+                datasets: [{
+                    label: 'H2S (ppm)',
+                    data: [0.2, 0.3, 0.4, 0.6, 0.8, 0.4],
+                    borderColor: '#2dd4bf',
+                    borderDash: [5, 5]
+                }]
+            },
+            options: { ...commonOptions, scales: { y: { min: 0, max: 2.0 } } }
+        });
+
+        // Mini Charts for Overview
+        new Chart(document.getElementById('chart-pome-mini').getContext('2d'), {
+            type: 'line', data: { labels: [1,2,3,4,5,6], datasets: [{ data: [140, 135, 120, 128, 133, 131], borderColor: '#a3e635' }] }, options: miniOptions
+        });
+        new Chart(document.getElementById('chart-biogas-mini').getContext('2d'), {
+            type: 'line', data: { labels: [1,2,3,4,5,6], datasets: [{ data: [380, 395, 390, 410, 405, 400], borderColor: '#fb923c' }] }, options: miniOptions
+        });
+
+        // Simulate Live Data Updates
+        setInterval(() => {
+            // Update Temp
+            let currentTemp = 900 + (Math.random() * 4 - 2);
+            document.getElementById('val-temp').innerText = currentTemp.toFixed(1) + '°C';
+            
+            let tempData = chartTemp.data.datasets[0].data;
+            tempData.shift();
+            tempData.push(currentTemp);
+            chartTemp.update('none'); // Update without full animation for smoother look
+
+            // Update POME
+            let currentPome = 131 + (Math.random() * 6 - 3);
+            document.getElementById('val-pome').innerText = currentPome.toFixed(0);
+
+            // Update H2S
+            let currentH2s = 0.4 + (Math.random() * 0.1 - 0.05);
+            document.getElementById('val-h2s').innerText = currentH2s.toFixed(2);
+            
+            let h2sData = chartH2s.data.datasets[0].data;
+            h2sData.shift();
+            h2sData.push(currentH2s);
+            chartH2s.update('none');
+
+        }, 3000);
+
+    </script>
+</body>
+</html>
